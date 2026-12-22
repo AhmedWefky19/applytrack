@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field with context %}
+
+{% block title %}{{ "Add an application" if mode == "new" else "Edit application" }} - ApplyTrack{% endblock %}
+
+{% block content %}
+<section class="page-head page-head-tight">
+  <div>
+    <p class="back"><a href="{{ url_for('tracker.detail', application_id=application.id) if application else url_for('tracker.applications') }}">
+      &larr; {{ "Back to the application" if application else "Back to the list" }}</a></p>
+    <h1 class="page-title">{{ "Log an application" if mode == "new" else "Edit this application" }}</h1>
+    <p class="page-sub">
+      {% if mode == "new" %}
+        Two fields are required: the company and the role. Everything else can wait.
+      {% else %}
+        Changing the stage here logs it on the timeline, same as the buttons on the detail page.
+      {% endif %}
+    </p>
+  </div>
+</section>
+
+{% if errors %}
+<div class="flash flash-error" role="alert">
+  {% if errors|length == 1 %}One field needs fixing below.{% else %}{{ errors|length }} fields need fixing below.{% endif %}
+</div>
+{% endif %}
+
+<div class="form-grid">
+  <form method="post" class="panel form-card stack" novalidate
+        action="{{ url_for('tracker.edit_application', application_id=application.id) if application else url_for('tracker.new_application') }}">
+    {{ csrf() }}
+
+    <div class="form-row">
+      {{ field("company", "Company", values.company, errors.company, placeholder="Bottega AI",
+               required=True, maxlength="120", autocomplete="organization") }}
+      {{ field("role", "Role", values.role, errors.role, placeholder="Junior AI Engineer",
+               required=True, maxlength="160", autocomplete="off") }}
+    </div>
+
+    <div class="form-row">
+      {{ field("location", "Location", values.location, errors.location, placeholder="Bologna, IT",
+               maxlength="120", autocomplete="off", hint="City, or Remote.") }}
+      {{ field("applied_on", "Date sent", values.applied_on, errors.applied_on, type="date", required=True) }}
+    </div>
+
+    <div class="form-row">
+      <div class="field{% if errors.source %} has-error{% endif %}">
+        <label for="f-source">Where it came from</label>
+        <select id="f-source" name="source">
+          {% for key, name in SOURCES %}
+          <option value="{{ key }}" {% if values.source == key %}selected{% endif %}>{{ name }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.source %}<p class="field-error">{{ errors.source }}</p>{% endif %}
+      </div>
+      <div class="field{% if errors.status %} has-error{% endif %}">
+        <label for="f-status">Stage</label>
+        <select id="f-status" name="status">
+          {% for stage in stage_choices %}
+          <option value="{{ stage.key }}" {% if values.status == stage.key %}selected{% endif %}>{{ stage.label }}</option>
+          {% endfor %}
+        </select>
+        {% if errors.status %}<p class="field-error">{{ errors.status }}</p>{% endif %}
+      </div>
+    </div>
+
+    {{ field("url", "Link to the posting", values.url, errors.url, type="url",
+             placeholder="https://...", maxlength="500",
+             hint="Optional. The ad, or the application page.") }}
+
+    {{ field("follow_up_on", "Follow up on", values.follow_up_on, errors.follow_up_on, type="date",
+             hint="Optional. The day you want to chase it; it then shows up on the dashboard.") }}
+
+    <div class="field{% if errors.notes %} has-error{% endif %}">
+      <label for="f-notes">Notes</label>
+      <textarea id="f-notes" name="notes" rows="6" maxlength="4000"
+                placeholder="Who replied, what they asked, what you sent.">{{ values.notes }}</textarea>
+      <p class="field-hint"><span data-count-for="f-notes">{{ values.notes|length }}</span> / 4000 characters</p>
+      {% if errors.notes %}<p class="field-error">{{ errors.notes }}</p>{% endif %}
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ "Save the application" if mode == "new" else "Save changes" }}</button>
+      <a class="btn btn-quiet" href="{{ url_for('tracker.detail', application_id=application.id) if application else url_for('tracker.applications') }}">Cancel</a>
+    </div>
+  </form>
+
+  <aside class="form-side">
+    <section class="panel">
+      <h2 class="side-title">Worth writing down now</h2>
+      <ul class="tip-list">
+        <li><strong>The exact role title.</strong> Recruiters call back about a title, not a company.</li>
+        <li><strong>Where you found it.</strong> After thirty applications, this is the number you want: which source actually replies.</li>
+        <li><strong>The link.</strong> In three weeks you will not remember which of the two "Data Analyst" ads it was.</li>
+        <li><strong>One line of notes.</strong> Who you spoke to, what they asked, what you promised.</li>
+      </ul>
+    </section>
+    <section class="panel">
+      <h2 class="side-title">A follow-up date does one thing</h2>
+      <p class="side-note">
+        It puts the application in the "needs a nudge" list on the day you pick, so chasing it
+        stops depending on your memory. Leave it empty and the app still flags anything
+        untouched for ten days.
+      </p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

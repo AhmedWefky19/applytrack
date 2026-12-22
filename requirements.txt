@@ -1,0 +1,3 @@
+# Runtime dependencies - deliberately tiny. Flask brings Werkzeug (password
+# hashing) and itsdangerous with it, so there is nothing else to install.
+Flask>=3.0,<4

@@ -1,0 +1,50 @@
+{# Reusable bits: the CSRF field, a form field with its error, a stage badge. #}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{%- endmacro %}
+
+{% macro field(name, label, value, error, type="text", placeholder="", hint="", required=False, autocomplete="", maxlength="", inputmode="") -%}
+<div class="field{% if error %} has-error{% endif %}">
+  <label for="f-{{ name }}">{{ label }}{% if required %} <span class="req" aria-hidden="true">*</span>{% endif %}</label>
+  <input
+    id="f-{{ name }}"
+    name="{{ name }}"
+    type="{{ type }}"
+    value="{{ value }}"
+    {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}
+    {% if required %}required{% endif %}
+    {% if autocomplete %}autocomplete="{{ autocomplete }}"{% endif %}
+    {% if maxlength %}maxlength="{{ maxlength }}"{% endif %}
+    {% if inputmode %}inputmode="{{ inputmode }}"{% endif %}
+    {% if error %}aria-invalid="true" aria-describedby="e-{{ name }}"{% endif %}
+  >
+  {% if hint %}<p class="field-hint">{{ hint }}</p>{% endif %}
+  {% if error %}<p class="field-error" id="e-{{ name }}">{{ error }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro badge(key) -%}
+<span class="badge {{ 'stage-' ~ key }}">{{ key|stage }}</span>
+{%- endmacro %}
+
+{% macro stage_bar(counts, total) -%}
+<ul class="funnel">
+  {% for stage in STAGES %}
+    {% set count = counts[stage.key] %}
+    {% set share = (count / total * 100) if total else 0 %}
+    <li class="funnel-row">
+      <a class="funnel-label" href="{{ url_for('tracker.applications', status=stage.key) }}">
+        <span class="dot {{ stage.css }}"></span>{{ stage.label }}
+      </a>
+      <span class="funnel-track"><i class="{{ stage.css }}" style="--w: {{ '%.1f' % share }}%"></i></span>
+      <span class="funnel-count">{{ count }}</span>
+      <span class="funnel-share">{{ share|round|int }}%</span>
+    </li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
+{% macro avatar(application) -%}
+<span class="app-mark" aria-hidden="true">{{ application.initials }}</span>
+{%- endmacro %}

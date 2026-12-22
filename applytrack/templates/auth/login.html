@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field with context %}
+
+{% block title %}Sign in - ApplyTrack{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <section class="auth-card">
+    <p class="eyebrow"><span class="dot stage-sent"></span> Welcome back</p>
+    <h1 class="auth-title">Sign in</h1>
+    <p class="auth-lede">Your applications, stages and reminders are exactly where you left them.</p>
+
+    {% if errors.form %}<div class="flash flash-error" role="alert">{{ errors.form }}</div>{% endif %}
+
+    <form method="post" action="{{ url_for('auth.login') }}" class="stack" novalidate>
+      {{ csrf() }}
+      <input type="hidden" name="next" value="{{ next_url }}">
+      {{ field("email", "Email", values.email, errors.email, type="email", placeholder="you@example.com",
+               required=True, autocomplete="username", maxlength="254") }}
+      <div class="field{% if errors.password %} has-error{% endif %}">
+        <label for="f-password">Password</label>
+        <input id="f-password" name="password" type="password" required autocomplete="current-password"
+               {% if errors.password %}aria-invalid="true"{% endif %}>
+        {% if errors.password %}<p class="field-error">{{ errors.password }}</p>{% endif %}
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+    </form>
+
+    <p class="auth-alt">No account yet? <a href="{{ url_for('auth.register') }}">Create one</a>.</p>
+
+    {% if demo_enabled %}
+    <div class="auth-demo">
+      <p>Just looking around?</p>
+      <form method="post" action="{{ url_for('auth.demo') }}" class="inline-form">
+        {{ csrf() }}
+        <button class="btn btn-ghost btn-block" type="submit">Open a demo account</button>
+      </form>
+      <p class="muted small">Sample data in a throwaway account, deleted after a week.</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

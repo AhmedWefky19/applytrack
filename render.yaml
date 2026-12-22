@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: applytrack
+    runtime: python
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: pip install -r requirements-prod.txt
+    startCommand: bash scripts/render-start.sh
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: APPLYTRACK_HTTPS
+        value: "1"
+      # Set this in the Render dashboard once, so sessions survive a restart.
+      - key: APPLYTRACK_SECRET
+        generateValue: true
+      - key: WEB_CONCURRENCY
+        value: "1"

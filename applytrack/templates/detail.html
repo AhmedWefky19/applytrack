@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, badge, avatar with context %}
+
+{% block title %}{{ application.company }} - {{ application.role }} - ApplyTrack{% endblock %}
+
+{% block content %}
+<p class="back"><a href="{{ url_for('tracker.applications') }}">&larr; All applications</a></p>
+
+<section class="detail-hero">
+  {{ avatar(application) }}
+  <div class="detail-head">
+    <div class="detail-title-row">
+      <h1>{{ application.role }}</h1>
+      {{ badge(application.status) }}
+    </div>
+    <p class="detail-company">
+      {{ application.company }}
+      {% if application.location %}<span class="meta-item">{{ application.location }}</span>{% endif %}
+      <span class="meta-item">{{ application.source_label }}</span>
+    </p>
+    <ul class="detail-facts">
+      <li>Sent {{ application.applied_on|date(with_year=True) }}</li>
+      <li>{{ application.days_since_applied|daysago|capitalize }}</li>
+      <li>Last change {{ application.updated_at|ago }}</li>
+      {% if application.follow_up_on %}
+      <li class="{{ 'is-due' if application.follow_up_due }}">
+        Follow-up {{ application.follow_up_on|date }}
+        {% if application.follow_up_due %}
+          ({% if application.follow_up_overdue_days %}late by {{ application.follow_up_overdue_days|plural("day") }}{% else %}due today{% endif %})
+        {% endif %}
+      </li>
+      {% endif %}
+    </ul>
+  </div>
+  <div class="detail-actions">
+    <a class="btn btn-ghost" href="{{ url_for('tracker.edit_application', application_id=application.id) }}">Edit</a>
+    {% if application.url %}
+    <a class="btn btn-quiet" href="{{ application.url }}" target="_blank" rel="noopener noreferrer">Open posting</a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="detail-grid">
+  <div class="detail-main">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Move it along</h2>
+        <p class="panel-note">Every move is logged with the time and your note</p>
+      </div>
+      <form method="post" action="{{ url_for('tracker.change_stage', application_id=application.id) }}" class="stage-form">
+        {{ csrf() }}
+        <div class="stage-buttons">
+          {% for stage in next_stages %}
+          <button class="stage-btn {{ stage.css }}" type="submit" name="status" value="{{ stage.key }}">
+            <span class="dot {{ stage.css }}"></span>{{ stage.label }}
+          </button>
+          {% endfor %}
+        </div>
+        <div class="field">
+          <label for="f-stage-note">Note (optional)</label>
+          <input id="f-stage-note" name="note" type="text" maxlength="500"
+                 placeholder="They asked for a take-home, due Friday.">
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Notes</h2>
+        <a class="panel-link" href="{{ url_for('tracker.edit_application', application_id=application.id) }}">Edit</a>
+      </div>
+      {% if application.notes %}
+      <p class="notes-body">{{ application.notes }}</p>
+      {% else %}
+      <p class="panel-empty">No notes yet. The edit page has a box for them.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Timeline</h2>
+        <p class="panel-note">{{ timeline|length|plural("event") }}</p>
+      </div>
+      <ol class="timeline">
+        {% for event in timeline|reverse %}
+        <li>
+          <span class="timeline-dot {{ 'stage-' ~ event.status }}"></span>
+          <div class="timeline-body">
+            <p class="timeline-head">
+              <strong>{{ event.label }}</strong>
+              <span class="timeline-when">{{ event.happened_at|datetime }}</span>
+            </p>
+            {% if event.note %}<p class="timeline-note">{{ event.note }}</p>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+
+  <aside class="detail-side">
+    <section class="panel">
+      <h2 class="side-title">Follow-up</h2>
+      <form method="post" action="{{ url_for('tracker.change_follow_up', application_id=application.id) }}" class="stack-tight">
+        {{ csrf() }}
+        <div class="field">
+          <label for="f-follow">Remind me on</label>
+          <input id="f-follow" name="follow_up_on" type="date" value="{{ application.follow_up_on or '' }}">
+        </div>
+        <button class="btn btn-ghost btn-block btn-small" type="submit" name="action" value="set">Save the date</button>
+        <div class="button-row">
+          <button class="btn btn-quiet btn-small" type="submit" name="action" value="tomorrow">Tomorrow</button>
+          <button class="btn btn-quiet btn-small" type="submit" name="action" value="week">In a week</button>
+          <button class="btn btn-quiet btn-small" type="submit" name="action" value="clear">Clear</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2 class="side-title">The facts</h2>
+      <dl class="facts">
+        <div><dt>Company</dt><dd>{{ application.company }}</dd></div>
+        <div><dt>Role</dt><dd>{{ application.role }}</dd></div>
+        <div><dt>Location</dt><dd>{{ application.location or "Not noted" }}</dd></div>
+        <div><dt>Source</dt><dd>{{ application.source_label }}</dd></div>
+        <div><dt>Sent</dt><dd>{{ application.applied_on|date(with_year=True) }}</dd></div>
+        <div><dt>Logged</dt><dd>{{ application.created_at|datetime }}</dd></div>
+        {% if application.url %}
+        <div><dt>Link</dt><dd><a href="{{ application.url }}" target="_blank" rel="noopener noreferrer">{{ application.url|truncate(38, True) }}</a></dd></div>
+        {% endif %}
+      </dl>
+    </section>
+
+    <section class="panel panel-danger">
+      <h2 class="side-title">Delete</h2>
+      <p class="side-note">This removes the application and its timeline. It cannot be undone.</p>
+      <details class="danger-details">
+        <summary class="btn btn-quiet btn-small">Delete this application</summary>
+        <form method="post" action="{{ url_for('tracker.delete_application', application_id=application.id) }}" class="stack-tight">
+          {{ csrf() }}
+          <div class="field">
+            <label for="f-confirm">Type <strong>{{ application.company }}</strong> to confirm</label>
+            <input id="f-confirm" name="confirm" type="text" autocomplete="off" required>
+          </div>
+          <button class="btn btn-danger btn-block btn-small" type="submit">Delete for good</button>
+        </form>
+      </details>
+    </section>
+  </aside>
+</div>
+{% endblock %}

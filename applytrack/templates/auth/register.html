@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, field with context %}
+
+{% block title %}Create an account - ApplyTrack{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <section class="auth-card">
+    <p class="eyebrow"><span class="dot stage-interview"></span> New account</p>
+    <h1 class="auth-title">Create your account</h1>
+    <p class="auth-lede">One email, one password, and the log starts empty. It takes a minute.</p>
+
+    {% if errors.form %}<div class="flash flash-error" role="alert">{{ errors.form }}</div>{% endif %}
+
+    <form method="post" action="{{ url_for('auth.register') }}" class="stack" novalidate>
+      {{ csrf() }}
+      {{ field("display_name", "Your name", values.display_name, errors.display_name,
+               placeholder="Ahmed", autocomplete="name", maxlength="80",
+               hint="Only used to greet you. Optional.") }}
+      {{ field("email", "Email", values.email, errors.email, type="email",
+               placeholder="you@example.com", required=True, autocomplete="username", maxlength="254") }}
+      <div class="field{% if errors.password %} has-error{% endif %}">
+        <label for="f-password">Password <span class="req" aria-hidden="true">*</span></label>
+        <input id="f-password" name="password" type="password" required autocomplete="new-password"
+               minlength="8" aria-describedby="pw-hint"
+               {% if errors.password %}aria-invalid="true" aria-describedby="pw-hint pw-error"{% endif %}>
+        <p class="field-hint" id="pw-hint">At least 8 characters. A short sentence beats a clever word.</p>
+        {% if errors.password %}<p class="field-error" id="pw-error">{{ errors.password }}</p>{% endif %}
+      </div>
+      <div class="field{% if errors.password_confirm %} has-error{% endif %}">
+        <label for="f-password-confirm">Password again <span class="req" aria-hidden="true">*</span></label>
+        <input id="f-password-confirm" name="password_confirm" type="password" required
+               autocomplete="new-password"
+               {% if errors.password_confirm %}aria-invalid="true" aria-describedby="pc-error"{% endif %}>
+        {% if errors.password_confirm %}<p class="field-error" id="pc-error">{{ errors.password_confirm }}</p>{% endif %}
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">Create account</button>
+    </form>
+
+    <p class="auth-alt">Already have one? <a href="{{ url_for('auth.login') }}">Sign in</a>.</p>
+    <p class="muted small">
+      Passwords are stored as scrypt hashes. Nothing is sent anywhere, and the only
+      cookie this site sets is the one that keeps you signed in.
+    </p>
+  </section>
+</div>
+{% endblock %}

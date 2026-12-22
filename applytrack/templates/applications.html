@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, badge, avatar with context %}
+
+{% block title %}Applications - ApplyTrack{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1 class="page-title">Applications</h1>
+    <p class="page-sub">
+      {% if matched == total %}
+        {{ total|plural("application") }} in the log.
+      {% elif total == 1 %}
+        {{ matched }} of 1 application matches these filters.
+      {% else %}
+        {{ matched }} of {{ total }} applications match these filters.
+      {% endif %}
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="{{ url_for('tracker.new_application') }}">+ Add application</a>
+    <a class="btn btn-quiet" href="{{ url_for('tracker.export_csv', **filters) }}">Export these</a>
+  </div>
+</section>
+
+<form class="filters" method="get" action="{{ url_for('tracker.applications') }}" role="search">
+  <div class="field field-search">
+    <label for="q">Search</label>
+    <input id="q" name="q" type="search" value="{{ filters.q }}"
+           placeholder="Company, role, city, note..." maxlength="120">
+  </div>
+  <div class="field">
+    <label for="status">Stage</label>
+    <select id="status" name="status">
+      <option value="all" {% if filters.status == 'all' %}selected{% endif %}>Every stage</option>
+      <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Still open</option>
+      {% for stage in STAGES %}
+      <option value="{{ stage.key }}" {% if filters.status == stage.key %}selected{% endif %}>{{ stage.label }}</option>
+      {% endfor %}
+      <option value="closed" {% if filters.status == 'closed' %}selected{% endif %}>Closed (offer or rejected)</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="source">Source</label>
+    <select id="source" name="source">
+      <option value="all" {% if filters.source == 'all' %}selected{% endif %}>Any source</option>
+      {% for key, name in SOURCES %}
+      <option value="{{ key }}" {% if filters.source == key %}selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="sort">Sort</label>
+    <select id="sort" name="sort">
+      <option value="recent" {% if filters.sort == 'recent' %}selected{% endif %}>Newest first</option>
+      <option value="oldest" {% if filters.sort == 'oldest' %}selected{% endif %}>Oldest first</option>
+      <option value="updated" {% if filters.sort == 'updated' %}selected{% endif %}>Recently touched</option>
+      <option value="company" {% if filters.sort == 'company' %}selected{% endif %}>Company A-Z</option>
+      <option value="stage" {% if filters.sort == 'stage' %}selected{% endif %}>By stage</option>
+    </select>
+  </div>
+  <div class="field actions">
+    <button class="btn btn-ghost" type="submit">Filter</button>
+    {% if filters.q or filters.status != 'all' or filters.source != 'all' or filters.sort != 'recent' %}
+    <a class="link-reset" href="{{ url_for('tracker.applications') }}">Reset</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if applications %}
+<ul class="app-list">
+  {% for application in applications %}
+  <li class="app-row" style="--i: {{ loop.index0 }}">
+    {{ avatar(application) }}
+    <div class="app-body">
+      <div class="app-head">
+        <h2 class="app-role">
+          <a href="{{ url_for('tracker.detail', application_id=application.id) }}">{{ application.role }}</a>
+        </h2>
+        {{ badge(application.status) }}
+      </div>
+      <p class="app-meta">
+        <span class="app-company">{{ application.company }}</span>
+        {% if application.location %}<span class="meta-item">{{ application.location }}</span>{% endif %}
+        <span class="meta-item">{{ application.applied_on|date }}</span>
+        <span class="meta-item">{{ application.source_label }}</span>
+        {% if application.follow_up_due %}
+        <span class="flag flag-due">follow up</span>
+        {% elif application.days_quiet >= 10 and application.status in ('sent', 'replied', 'interview') %}
+        <span class="flag flag-quiet">{{ application.days_quiet }}d quiet</span>
+        {% endif %}
+      </p>
+    </div>
+    <div class="app-move">
+      <form method="post" action="{{ url_for('tracker.change_stage', application_id=application.id) }}"
+            class="move-form" data-autosubmit>
+        {{ csrf() }}
+        <input type="hidden" name="next" value="list">
+        <label class="sr-only" for="move-{{ application.id }}">Move {{ application.company }} to another stage</label>
+        <select id="move-{{ application.id }}" name="status">
+          {% for stage in STAGES %}
+          <option value="{{ stage.key }}" {% if stage.key == application.status %}selected{% endif %}>
+            {{ stage.label }}
+          </option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-quiet btn-small move-go" type="submit">Move</button>
+      </form>
+    </div>
+    <a class="app-open" href="{{ url_for('tracker.detail', application_id=application.id) }}"
+       aria-label="Open {{ application.company }}, {{ application.role }}">Open</a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<section class="empty">
+  <span class="empty-art" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+  </span>
+  {% if total %}
+  <h2>No application matches that</h2>
+  <p>Try a shorter search, or clear the filters to see all {{ total }}.</p>
+  <div class="empty-actions"><a class="btn btn-ghost" href="{{ url_for('tracker.applications') }}">Clear filters</a></div>
+  {% else %}
+  <h2>The log is empty</h2>
+  <p>Add the first application and the dashboard starts counting.</p>
+  <div class="empty-actions">
+    <a class="btn btn-primary" href="{{ url_for('tracker.new_application') }}">Add an application</a>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

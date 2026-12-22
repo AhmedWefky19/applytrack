@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+
+{% block title %}ApplyTrack - keep every application in one place{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">
+      <span class="pulse" aria-hidden="true"></span>
+      A job search, with the numbers attached
+    </p>
+    <h1>Every application you sent,<br><span class="grad-text">in one honest list.</span></h1>
+    <p class="lede">
+      Twenty tabs, three spreadsheets and a notes app is not a system. ApplyTrack keeps
+      each application, the stage it reached and the day you should chase it, then shows
+      you which weeks you actually did the work.
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Create an account</a>
+      {% if demo_enabled %}
+      <form method="post" action="{{ url_for('auth.demo') }}" class="inline-form">
+        {{ csrf() }}
+        <button class="btn btn-ghost" type="submit">Try the demo</button>
+      </form>
+      {% endif %}
+      <a class="btn btn-quiet" href="{{ url_for('auth.login') }}">I already have one</a>
+    </div>
+    <p class="hero-note">
+      {% if demo_enabled %}The demo opens a throwaway account filled with sample applications.{% endif %}
+      No card, no email confirmation, nothing to install.
+    </p>
+  </div>
+
+  <div class="hero-preview" aria-hidden="true">
+    <div class="preview-card">
+      <div class="preview-head">
+        <span class="preview-title">Last 8 weeks</span>
+        <span class="preview-chip">sample</span>
+      </div>
+      <div class="preview-stats">
+        <div><strong>24</strong><span>applications</span></div>
+        <div><strong>63%</strong><span>answered</span></div>
+        <div><strong>3</strong><span>to chase</span></div>
+      </div>
+      <ul class="preview-funnel">
+        <li><span class="dot stage-sent"></span>Sent<i style="--w: 100%"></i><b>9</b></li>
+        <li><span class="dot stage-replied"></span>Replied<i style="--w: 55%"></i><b>5</b></li>
+        <li><span class="dot stage-interview"></span>Interview<i style="--w: 33%"></i><b>3</b></li>
+        <li><span class="dot stage-offer"></span>Offer<i style="--w: 12%"></i><b>1</b></li>
+        <li><span class="dot stage-rejected"></span>Rejected<i style="--w: 66%"></i><b>6</b></li>
+      </ul>
+      <div class="preview-trend">
+        <span style="--h: 30%"></span><span style="--h: 55%"></span><span style="--h: 40%"></span>
+        <span style="--h: 80%"></span><span style="--h: 65%"></span><span style="--h: 100%"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="feature-grid">
+  <article class="panel feature">
+    <span class="feature-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h13"/></svg>
+    </span>
+    <h2>Stages, not a spreadsheet column</h2>
+    <p>Sent, replied, interview, offer, rejected. Every move is logged with the date and a note,
+       so the timeline of an application is a fact you can read back.</p>
+  </article>
+  <article class="panel feature">
+    <span class="feature-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg>
+    </span>
+    <h2>A trend you can act on</h2>
+    <p>Applications per week for the last two months, your response rate, and the ones that have
+       gone quiet. The chart is drawn from your own rows, not from a guess.</p>
+  </article>
+  <article class="panel feature">
+    <span class="feature-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+    </span>
+    <h2>Yours alone, in one file</h2>
+    <p>Hashed passwords, a session that lives on the server, and every query scoped to your own
+       account. Take the CSV and leave whenever you like.</p>
+  </article>
+</section>
+
+<section class="steps panel">
+  <h2 class="steps-title">Three steps, then it is just upkeep</h2>
+  <ol class="step-list">
+    <li><span class="step-n">1</span><div><strong>Log the application</strong>
+      <p>Company, role, where you found it, the link and the day you sent it. Fifteen seconds.</p></div></li>
+    <li><span class="step-n">2</span><div><strong>Move it when something happens</strong>
+      <p>One click from the list, a note if you want one. The dashboard updates itself.</p></div></li>
+    <li><span class="step-n">3</span><div><strong>Chase what went quiet</strong>
+      <p>Anything untouched for ten days, or due a follow-up, shows up at the top until you deal with it.</p></div></li>
+  </ol>
+</section>
+
+<section class="closing">
+  <p class="closing-title">Start with the applications you already sent.</p>
+  <div class="hero-actions hero-actions-center">
+    <a class="btn btn-primary" href="{{ url_for('auth.register') }}">Create an account</a>
+    {% if demo_enabled %}
+    <form method="post" action="{{ url_for('auth.demo') }}" class="inline-form">
+      {{ csrf() }}
+      <button class="btn btn-ghost" type="submit">Open the demo</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

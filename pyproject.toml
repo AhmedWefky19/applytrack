@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "applytrack"
+version = "1.0.0"
+description = "A job-application tracker: log every application, move it through its stages, and see where the search is actually going."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Ahmed Wefki" }]
+keywords = ["job-search", "tracker", "sqlite", "flask", "portfolio"]
+dependencies = ["flask>=3.0,<4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9"]
+
+[project.scripts]
+applytrack = "applytrack.cli:main"
+
+[tool.setuptools]
+packages = ["applytrack", "applytrack.static", "applytrack.templates"]
+
+[tool.setuptools.package-data]
+applytrack = ["templates/*.html"]
+"applytrack.static" = ["*.css", "*.js"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"

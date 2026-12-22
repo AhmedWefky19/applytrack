@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, badge, stage_bar, avatar with context %}
+
+{% block title %}Dashboard - ApplyTrack{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow"><span class="pulse" aria-hidden="true"></span> {{ today|longdate }}</p>
+    <h1 class="page-title">
+      {% if current_user.is_demo %}Demo dashboard{% else %}Your search, as it stands{% endif %}
+    </h1>
+    <p class="page-sub">
+      {% if stats.total %}
+        {{ stats.total|plural("application") }} logged, {{ stats.active }} still open.
+        {% if stats.this_week %}You sent {{ stats.this_week }} this week.{% else %}Nothing sent this week yet.{% endif %}
+      {% else %}
+        Nothing logged yet. The first application you add is the one that starts the numbers.
+      {% endif %}
+    </p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-primary" href="{{ url_for('tracker.new_application') }}">+ Add application</a>
+    {% if stats.total %}<a class="btn btn-quiet" href="{{ url_for('tracker.export_csv') }}">Export CSV</a>{% endif %}
+  </div>
+</section>
+
+{% if stats.total == 0 %}
+<section class="empty">
+  <span class="empty-art" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+  </span>
+  <h2>An empty log is a clean start</h2>
+  <p>Add the applications you have already sent. Even five of them make the trend chart mean something.</p>
+  <div class="empty-actions">
+    <a class="btn btn-primary" href="{{ url_for('tracker.new_application') }}">Add the first one</a>
+  </div>
+</section>
+{% else %}
+
+<ul class="stat-row stat-row-four">
+  <li class="stat">
+    <span class="stat-value">{{ stats.total }}</span>
+    <span class="stat-label">Applications</span>
+    <span class="stat-foot">{{ stats.this_month }} this month</span>
+  </li>
+  <li class="stat">
+    <span class="stat-value">{{ stats.active }}</span>
+    <span class="stat-label">Still open</span>
+    <span class="stat-foot">{{ stats.counts.interview }} at interview</span>
+  </li>
+  <li class="stat">
+    <span class="stat-value">{{ stats.response_rate }}<small>%</small></span>
+    <span class="stat-label">Got a reply</span>
+    <span class="stat-foot">{{ stats.answered }} of {{ stats.total }} answered</span>
+  </li>
+  <li class="stat{% if stats.needs_nudge %} stat-alert{% endif %}">
+    <span class="stat-value">{{ stats.needs_nudge }}</span>
+    <span class="stat-label">Need a nudge</span>
+    <span class="stat-foot">
+      {% if stats.needs_nudge %}{{ stats.due_count }} dated, {{ stats.quiet_count }} gone quiet{% else %}Nothing is waiting{% endif %}
+    </span>
+  </li>
+</ul>
+
+<div class="dash-grid">
+  <div class="dash-main">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Applications per week</h2>
+        <p class="panel-note">Last {{ weeks|length }} weeks, by the day you sent them</p>
+      </div>
+      <div class="chart-scroll">
+        {{ trend }}
+      </div>
+      <p class="panel-foot">
+        Best week: <strong>{{ weeks|map(attribute="count")|max }}</strong> applications.
+        This week: <strong>{{ weeks[-1].count }}</strong>.
+      </p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>By stage</h2>
+        <p class="panel-note">Click a stage to see those applications</p>
+      </div>
+      {{ stage_bar(stats.counts, stats.total) }}
+      <p class="panel-foot">
+        {{ stats.interview_rate }}% reached an interview, {{ stats.offer_rate }}% ended in an offer.
+        {{ stats.counts.rejected }} closed as a rejection, which is normal and worth counting.
+      </p>
+    </section>
+  </div>
+
+  <aside class="dash-side">
+    <section class="panel panel-nudge">
+      <div class="panel-head">
+        <h2>Needs a nudge</h2>
+        <a class="panel-link" href="{{ url_for('tracker.applications', status='active', sort='oldest') }}">All open</a>
+      </div>
+      {% if nudges %}
+      <ul class="nudge-list">
+        {% for application, reason, days in nudges %}
+        <li>
+          <a class="nudge-main" href="{{ url_for('tracker.detail', application_id=application.id) }}">
+            <span class="nudge-company">{{ application.company }}</span>
+            <span class="nudge-role">{{ application.role }}</span>
+          </a>
+          <span class="nudge-why {{ 'is-overdue' if reason == 'Follow-up due' }}">
+            {{ reason }} &middot; {{ days }}d
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if nudge_total > nudges|length %}
+      <p class="panel-foot">{{ nudge_total - nudges|length }} more waiting.</p>
+      {% endif %}
+      {% else %}
+      <p class="panel-empty">Nothing has gone quiet. Every open application has moved in the last ten days.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Recent activity</h2>
+      </div>
+      <ol class="event-list">
+        {% for event, application in events %}
+        <li>
+          <span class="dot {{ 'stage-' ~ event.status }}"></span>
+          <div>
+            <a href="{{ url_for('tracker.detail', application_id=application.id) }}">{{ application.company }}</a>
+            <span class="event-stage">to {{ event.label }}</span>
+            <span class="event-when">{{ event.happened_at|ago }}</span>
+          </div>
+        </li>
+        {% else %}
+        <li class="panel-empty">No stage changes yet.</li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    {% if sources %}
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Where they came from</h2>
+      </div>
+      <ul class="source-list">
+        {% set top = sources[0][1] %}
+        {% for name, count in sources %}
+        <li>
+          <span class="source-name">{{ name }}</span>
+          <span class="source-bar"><i style="--w: {{ '%.0f' % (count / top * 100) }}%"></i></span>
+          <span class="source-count">{{ count }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endif %}
+{% endblock %}
